@@ -13,6 +13,9 @@
 
 <body>
     <div class="app-container">
+        <button id="settings-btn" class="settings-btn" aria-label="Settings">
+            <i class="fa-solid fa-gear"></i>
+        </button>
         <header>
             <h1>My Tasks</h1>
             <p class="subtitle">Stay organized, stay creative.</p>
@@ -83,6 +86,51 @@
                 <div class="modal-status" id="modal-status"></div>
                 <p class="modal-text" id="modal-text"></p>
                 <div class="modal-meta" id="modal-meta"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settings-modal" style="display: none;">
+        <div class="modal-content">
+            <button class="modal-close" id="settings-close" aria-label="Close settings">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="modal-title"><i class="fa-solid fa-gear"></i> Settings</h2>
+
+            <div class="settings-list">
+                <!-- Alerts Setting Row -->
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h3>Smart Alerts</h3>
+                        <p>Receive a browser notification and device vibration exactly 10 hours and 5 hours before a
+                            task deadline.</p>
+                    </div>
+                    <label class="notification-toggle">
+                        <input type="checkbox" id="notify-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <!-- Theme Setting Row -->
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h3>Theme Color</h3>
+                        <p>Customize the primary accent color of your application.</p>
+                    </div>
+                    <div class="theme-options">
+                        <button class="theme-color active" data-color="indigo" style="background: #6366f1;"
+                            title="Indigo"></button>
+                        <button class="theme-color" data-color="rose" style="background: #f43f5e;"
+                            title="Rose"></button>
+                        <button class="theme-color" data-color="emerald" style="background: #10b981;"
+                            title="Emerald"></button>
+                        <button class="theme-color" data-color="amber" style="background: #f59e0b;"
+                            title="Amber"></button>
+                        <button class="theme-color" data-color="sky" style="background: #0ea5e9;"
+                            title="Sky Blue"></button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

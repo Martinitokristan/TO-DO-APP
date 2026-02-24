@@ -3,6 +3,17 @@ document.addEventListener('DOMContentLoaded', () => {
     let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
     let currentFilter = 'all';
     let currentSubFilter = 'all'; // for completed sub-filters
+    let alertsEnabled = JSON.parse(localStorage.getItem('alertsEnabled')) || false;
+    let currentTheme = localStorage.getItem('appTheme') || 'indigo';
+
+    // Theme Data
+    const themeColors = {
+        indigo: { primary: '#6366f1', gradient: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)' },
+        rose: { primary: '#f43f5e', gradient: 'linear-gradient(135deg, #0f172a 0%, #4c0519 100%)' },
+        emerald: { primary: '#10b981', gradient: 'linear-gradient(135deg, #0f172a 0%, #064e3b 100%)' },
+        amber: { primary: '#f59e0b', gradient: 'linear-gradient(135deg, #0f172a 0%, #451a03 100%)' },
+        sky: { primary: '#0ea5e9', gradient: 'linear-gradient(135deg, #0f172a 0%, #082f49 100%)' }
+    };
 
     // DOM Elements
     const taskInput = document.getElementById('task-input');
@@ -14,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const filterBtns = document.querySelectorAll('.filter-btn');
     const subFilterBtns = document.querySelectorAll('.sub-filter-btn');
     const completedSubFilters = document.getElementById('completed-sub-filters');
+    const notifyToggle = document.getElementById('notify-toggle');
 
     // Modal Elements
     const taskModal = document.getElementById('task-modal');
@@ -22,7 +34,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalText = document.getElementById('modal-text');
     const modalMeta = document.getElementById('modal-meta');
 
+    // Settings Elements
+    const settingsModal = document.getElementById('settings-modal');
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsCloseBtn = document.getElementById('settings-close');
+    const themeBtns = document.querySelectorAll('.theme-color');
+
     // Initialize
+    notifyToggle.checked = alertsEnabled;
+    applyTheme(currentTheme);
     renderTasks();
     updateStats();
 
@@ -61,13 +81,54 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Modal Event Listeners
-    modalCloseBtn.addEventListener('click', closeModal);
+    // Task Modal Event Listeners
+    modalCloseBtn.addEventListener('click', () => closeModal(taskModal));
     taskModal.addEventListener('click', (e) => {
-        if (e.target === taskModal) closeModal();
+        if (e.target === taskModal) closeModal(taskModal);
     });
+
+    // Settings Modal Event Listeners
+    settingsBtn.addEventListener('click', () => openModal(settingsModal));
+    settingsCloseBtn.addEventListener('click', () => closeModal(settingsModal));
+    settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeModal(settingsModal);
+    });
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && taskModal.style.display === 'flex') closeModal();
+        if (e.key === 'Escape') {
+            if (taskModal.style.display === 'flex') closeModal(taskModal);
+            if (settingsModal.style.display === 'flex') closeModal(settingsModal);
+        }
+    });
+
+    // Theme Selector Logic
+    themeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const colorName = btn.dataset.color;
+            applyTheme(colorName);
+        });
+    });
+
+    // Alert Toggle Logic
+    notifyToggle.addEventListener('change', async (e) => {
+        if (e.target.checked) {
+            // Request permissions if not granted yet
+            if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') {
+                    e.target.checked = false;
+                    alert('You must allow notifications for alerts to work.');
+                    return;
+                }
+            } else if ('Notification' in window && Notification.permission === 'denied') {
+                e.target.checked = false;
+                alert('Notifications are blocked by your browser. Please re-enable them in settings.');
+                return;
+            }
+        }
+
+        alertsEnabled = e.target.checked;
+        localStorage.setItem('alertsEnabled', JSON.stringify(alertsEnabled));
     });
 
     // Functions
@@ -81,7 +142,9 @@ document.addEventListener('DOMContentLoaded', () => {
             text,
             completed: false,
             createdAt: new Date().toISOString(),
-            scheduledDate: scheduledDate ? new Date(scheduledDate).toISOString() : null
+            scheduledDate: scheduledDate ? new Date(scheduledDate).toISOString() : null,
+            notified10h: false,
+            notified5h: false
         };
 
         // Add to beginning of array
@@ -305,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     clickTimeout = null;
                 } else {
                     clickTimeout = setTimeout(() => {
-                        openModal(task.id);
+                        openTaskViewModal(task.id);
                         clickTimeout = null;
                     }, 250); // wait time to check if it's a double click instead
                 }
@@ -411,8 +474,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }());
     }
 
-    // Modal Functions
-    function openModal(taskId) {
+    // Shared Modal Function
+    function openModal(modalEl) {
+        modalEl.style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // Prevent background scrolling
+    }
+
+    function closeModal(modalEl) {
+        modalEl.style.display = 'none';
+        document.body.style.overflow = 'auto'; // Restore background scrolling
+    }
+
+    // Modal Specific Functions
+    function openTaskViewModal(taskId) {
         const task = tasks.find(t => t.id === taskId);
         if (!task) return;
 
@@ -454,13 +528,28 @@ document.addEventListener('DOMContentLoaded', () => {
         modalMeta.innerHTML = metaHtml;
 
         // Display Modal
-        taskModal.style.display = 'flex';
-        document.body.style.overflow = 'hidden'; // Prevent background scrolling
+        openModal(taskModal);
     }
 
-    function closeModal() {
-        taskModal.style.display = 'none';
-        document.body.style.overflow = 'auto'; // Restore background scrolling
+    function applyTheme(colorName) {
+        const theme = themeColors[colorName];
+        if (!theme) return;
+
+        currentTheme = colorName;
+        localStorage.setItem('appTheme', colorName);
+
+        // Update CSS Variables
+        document.documentElement.style.setProperty('--primary-color', theme.primary);
+        document.documentElement.style.setProperty('--bg-gradient', theme.gradient);
+
+        // Update active class on buttons
+        themeBtns.forEach(btn => {
+            if (btn.dataset.color === colorName) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
     }
 
     // Function to calculate and return exact reminder data object
@@ -504,8 +593,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Smooth update function just for remainders
     function updateReminders() {
+        let tasksUpdated = false;
+
         tasks.forEach(task => {
             if (!task.scheduledDate || task.completed) return;
+
+            const scheduledTime = new Date(task.scheduledDate).getTime();
+            const now = new Date().getTime();
+            const diffMs = scheduledTime - now;
+            const diffHrs = diffMs / (1000 * 60 * 60);
+
+            // Notification Logic (10 hours & 5 hours)
+            if (alertsEnabled && diffHrs > 0) {
+                // 10 hour threshold check (trigger if exactly between 9.99h and 10.00h remaining)
+                if (diffHrs <= 10 && diffHrs >= 9.98 && !task.notified10h) {
+                    task.notified10h = true;
+                    tasksUpdated = true;
+                    fireSystemAlert(`10 Hours Left: ${task.text}`, 'You have approximately 10 hours until your deadline!');
+                }
+
+                // 5 hour threshold check
+                if (diffHrs <= 5 && diffHrs >= 4.98 && !task.notified5h) {
+                    task.notified5h = true;
+                    tasksUpdated = true;
+                    fireSystemAlert(`5 Hours Alert: ${task.text}`, 'CRITICAL: Only 5 hours left to finish this task!');
+                }
+            }
 
             const taskEl = document.querySelector(`[data-id="${task.id}"]`);
             if (!taskEl) return;
@@ -539,6 +652,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 reminderBadge.remove();
             }
         });
+
+        if (tasksUpdated) saveTasks();
+    }
+
+    // Abstract trigger for OS/Browser notifications and phone vibration
+    function fireSystemAlert(title, body) {
+        // Native browser Notification API
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, {
+                body: body,
+                icon: 'https://cdn-icons-png.flaticon.com/512/2645/2645897.png' // generic bell icon
+            });
+        }
+
+        // Native mobile Vibration API (vibrate pattern: on, off, on, off, long-on)
+        if ('vibrate' in navigator) {
+            navigator.vibrate([200, 100, 200, 100, 500]);
+        }
     }
 
     // Refresh remainders every second smoothly for live countdown

@@ -154,6 +154,93 @@ h1 {
     font-weight: 500;
 }
 
+/* Settings Icon */
+.settings-btn {
+    position: absolute;
+    top: 2rem;
+    right: 2.25rem;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.65rem;
+    cursor: pointer;
+    transition: var(--transition);
+    z-index: 50;
+}
+
+.settings-btn:hover {
+    color: var(--text-primary);
+    transform: rotate(45deg);
+}
+
+/* Header Actions & Toggle (Now inside Modal) */
+.notification-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    border: 1px solid var(--glass-border);
+    transition: var(--transition);
+}
+
+.notification-toggle:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.notification-toggle input {
+    display: none;
+}
+
+.toggle-slider {
+    position: relative;
+    width: 2.25rem;
+    height: 1.25rem;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 1rem;
+    transition: var(--transition);
+}
+
+.toggle-slider::before {
+    content: "";
+    position: absolute;
+    height: 0.95rem;
+    width: 0.95rem;
+    border-radius: 50%;
+    left: 0.15rem;
+    bottom: 0.15rem;
+    background-color: var(--text-secondary);
+    transition: var(--transition);
+}
+
+.notification-toggle input:checked+.toggle-slider {
+    background-color: rgba(16, 185, 129, 0.3);
+    border: 1px solid var(--success-color);
+}
+
+.notification-toggle input:checked+.toggle-slider::before {
+    transform: translateX(1rem);
+    background-color: var(--success-color);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+}
+
+.notification-toggle i {
+    color: var(--text-secondary);
+    transition: var(--transition);
+}
+
+.notification-toggle input:checked~i,
+.notification-toggle:has(input:checked) i {
+    color: var(--success-color);
+    animation: fa-shake 2s ease infinite;
+}
+
 /* Input Section */
 .input-section {
     display: flex;
@@ -908,5 +995,10 @@ footer i {
 
     #add-btn {
         flex: 1 1 100%;
+    }
+
+    .settings-btn {
+        top: 1.5rem;
+        right: 1.5rem;
     }
 }
