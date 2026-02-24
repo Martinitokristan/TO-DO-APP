@@ -32,8 +32,11 @@
         <main>
             <div class="input-section">
                 <input type="text" id="task-input" placeholder="What needs to be done?" autocomplete="off">
-                <input type="datetime-local" id="task-datetime" class="datetime-input" aria-label="Schedule Date"
-                    title="Set a Reminder">
+                <div class="deadline-input-group">
+                    <span class="deadline-label">Deadline:</span>
+                    <input type="datetime-local" id="task-datetime" class="datetime-input" aria-label="Deadline Date"
+                        title="Set a Deadline">
+                </div>
                 <button id="add-btn" aria-label="Add task">
                     <i class="fa-solid fa-plus"></i> <span>Add Task</span>
                 </button>
@@ -43,6 +46,15 @@
                 <button class="filter-btn active" data-filter="all">All</button>
                 <button class="filter-btn" data-filter="active">Active</button>
                 <button class="filter-btn" data-filter="completed">Completed <span class="indicator"></span></button>
+            </div>
+
+            <!-- Sub-filters for Completed tasks -->
+            <div class="sub-filters" id="completed-sub-filters" style="display: none;">
+                <button class="sub-filter-btn active" data-sub-filter="all">Anytime</button>
+                <button class="sub-filter-btn" data-sub-filter="today">Today</button>
+                <button class="sub-filter-btn" data-sub-filter="yesterday">Yesterday</button>
+                <button class="sub-filter-btn" data-sub-filter="week">Past Week</button>
+                <button class="sub-filter-btn" data-sub-filter="month">Past Month</button>
             </div>
 
             <!-- Indicator for Tasks -->
@@ -58,6 +70,21 @@
         <footer>
             <p>Designed with <i class="fa-solid fa-heart"></i> for productivity</p>
         </footer>
+    </div>
+
+    <!-- Task Detail Modal -->
+    <div class="modal-overlay" id="task-modal" style="display: none;">
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close" aria-label="Close modal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="modal-title">Task Details</h2>
+            <div class="modal-body">
+                <div class="modal-status" id="modal-status"></div>
+                <p class="modal-text" id="modal-text"></p>
+                <div class="modal-meta" id="modal-meta"></div>
+            </div>
+        </div>
     </div>
 
     <!-- Celebration canvas for confetti -->

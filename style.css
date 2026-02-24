@@ -32,11 +32,13 @@ body {
     background: var(--bg-gradient);
     color: var(--text-primary);
     min-height: 100vh;
+    width: 100vw;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 2rem;
     overflow-x: hidden;
+    overflow-y: auto;
 }
 
 /* Background blob animations */
@@ -186,17 +188,39 @@ h1 {
     background: rgba(0, 0, 0, 0.4);
 }
 
-.datetime-input {
-    flex: 1;
+.deadline-input-group {
+    display: flex;
+    align-items: center;
     background: rgba(0, 0, 0, 0.25);
     border: 1px solid var(--glass-border);
     border-radius: 1rem;
-    padding: 0 1rem;
+    padding-left: 1rem;
+    height: 3.8rem;
+    transition: var(--transition);
+}
+
+.deadline-input-group:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+}
+
+.deadline-label {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.datetime-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 0 1rem 0 0.5rem;
+    height: 100%;
     font-size: 0.95rem;
     color: var(--text-primary);
     font-family: inherit;
-    transition: var(--transition);
     cursor: pointer;
+    outline: none;
 }
 
 .datetime-input::-webkit-calendar-picker-indicator {
@@ -208,12 +232,6 @@ h1 {
 
 .datetime-input::-webkit-calendar-picker-indicator:hover {
     opacity: 1;
-}
-
-.datetime-input:focus {
-    outline: none;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
 }
 
 #add-btn {
@@ -278,6 +296,49 @@ h1 {
     color: var(--text-primary);
     border-color: rgba(99, 102, 241, 0.4);
     box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+}
+
+/* Sub-filters */
+.sub-filters {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 1rem;
+    animation: slideDown 0.3s ease forwards;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.sub-filter-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 0.3rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.sub-filter-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.sub-filter-btn.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
 }
 
 /* Task List */
@@ -415,6 +476,22 @@ h1 {
 .task-item.completed .checkbox i {
     opacity: 1;
     transform: scale(1);
+}
+
+.task-item.overdue-disabled .checkbox {
+    border-color: var(--danger-color);
+    background: rgba(239, 68, 68, 0.1);
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.task-item.overdue-disabled .checkbox:hover {
+    box-shadow: none;
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.task-item.overdue-disabled .task-content {
+    cursor: not-allowed;
 }
 
 .task-details {
@@ -575,6 +652,150 @@ h1 {
     }
 }
 
+/* Modal Styles */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+    animation: fadeInModal 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.modal-content {
+    background: var(--app-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.5rem;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 500px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: scaleInModal 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.modal-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: none;
+    color: var(--text-secondary);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.modal-close:hover {
+    color: var(--danger-color);
+    background: rgba(239, 68, 68, 0.15);
+    transform: rotate(90deg);
+}
+
+.modal-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+}
+
+.modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.modal-text {
+    font-size: 1.25rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+    background: rgba(0, 0, 0, 0.2);
+    padding: 1.5rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.modal-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    align-self: flex-start;
+}
+
+.status-active {
+    background: rgba(99, 102, 241, 0.15);
+    color: var(--primary-color);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.status-completed {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--success-color);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.modal-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.02);
+    padding: 1.25rem;
+    border-radius: 1rem;
+    border: 1px solid var(--glass-border);
+}
+
+.modal-meta i {
+    width: 20px;
+    align-items: center;
+    text-align: center;
+}
+
+@keyframes fadeInModal {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes scaleInModal {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
 /* Empty State */
 .empty-state {
     text-align: center;
@@ -679,5 +900,13 @@ footer i {
 
     .task-item {
         padding: 1rem 1.25rem;
+    }
+
+    .deadline-input-group {
+        flex: 1 1 100%;
+    }
+
+    #add-btn {
+        flex: 1 1 100%;
     }
 }

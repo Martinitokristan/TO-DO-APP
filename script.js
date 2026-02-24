@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // State
     let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
     let currentFilter = 'all';
+    let currentSubFilter = 'all'; // for completed sub-filters
 
     // DOM Elements
     const taskInput = document.getElementById('task-input');
@@ -11,6 +12,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalTasksEl = document.getElementById('total-tasks');
     const completedTasksEl = document.getElementById('completed-tasks');
     const filterBtns = document.querySelectorAll('.filter-btn');
+    const subFilterBtns = document.querySelectorAll('.sub-filter-btn');
+    const completedSubFilters = document.getElementById('completed-sub-filters');
+
+    // Modal Elements
+    const taskModal = document.getElementById('task-modal');
+    const modalCloseBtn = document.getElementById('modal-close');
+    const modalStatus = document.getElementById('modal-status');
+    const modalText = document.getElementById('modal-text');
+    const modalMeta = document.getElementById('modal-meta');
 
     // Initialize
     renderTasks();
@@ -30,8 +40,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Apply filter
             currentFilter = btn.dataset.filter;
+
+            // Toggle sub-filters visibility
+            if (currentFilter === 'completed') {
+                completedSubFilters.style.display = 'flex';
+            } else {
+                completedSubFilters.style.display = 'none';
+            }
+
             renderTasks();
         });
+    });
+
+    subFilterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            subFilterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentSubFilter = btn.dataset.subFilter;
+            renderTasks();
+        });
+    });
+
+    // Modal Event Listeners
+    modalCloseBtn.addEventListener('click', closeModal);
+    taskModal.addEventListener('click', (e) => {
+        if (e.target === taskModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && taskModal.style.display === 'flex') closeModal();
     });
 
     // Functions
@@ -66,7 +102,23 @@ document.addEventListener('DOMContentLoaded', () => {
     function toggleTask(id) {
         const task = tasks.find(t => t.id === id);
         if (task) {
+            // Check if overdue
+            if (task.scheduledDate) {
+                const scheduledTime = new Date(task.scheduledDate).getTime();
+                const now = new Date().getTime();
+                if (scheduledTime - now <= 0) {
+                    alert('This task is overdue and cannot be completed.');
+                    return;
+                }
+            }
+
             task.completed = !task.completed;
+            if (task.completed) {
+                task.completedAt = new Date().toISOString();
+            } else {
+                task.completedAt = null;
+            }
+
             saveTasks();
             renderTasks();
             updateStats();
@@ -97,9 +149,40 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTasks() {
         taskList.innerHTML = '';
 
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        const oneWeekAgo = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+        const oneMonthAgo = new Date(todayStart.getTime() - 29 * 24 * 60 * 60 * 1000);
+
         const filteredTasks = tasks.filter(task => {
             if (currentFilter === 'active') return !task.completed;
-            if (currentFilter === 'completed') return task.completed;
+            if (currentFilter === 'completed') {
+                if (!task.completed) return false;
+
+                // If there's a sub-filter
+                if (currentSubFilter !== 'all') {
+                    // Try to use the deadline first, otherwise fallback to when it was clicked complete
+                    const referenceDateStr = task.scheduledDate || task.completedAt;
+                    if (!referenceDateStr) return false;
+
+                    const refDate = new Date(referenceDateStr);
+
+                    // Reset time to start of day for accurate day-level comparison
+                    const refDateStart = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+
+                    if (currentSubFilter === 'today') {
+                        return refDateStart.getTime() === todayStart.getTime();
+                    } else if (currentSubFilter === 'yesterday') {
+                        return refDateStart.getTime() === yesterdayStart.getTime();
+                    } else if (currentSubFilter === 'week') {
+                        return refDateStart >= oneWeekAgo && refDateStart < yesterdayStart;
+                    } else if (currentSubFilter === 'month') {
+                        return refDateStart >= oneMonthAgo && refDateStart < oneWeekAgo;
+                    }
+                }
+                return true;
+            }
             return true; // all
         });
 
@@ -128,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 metaHtml = `
                     <div class="task-meta">
-                        <span class="schedule-date"><i class="fa-regular fa-calendar"></i> ${formattedDate}</span>
+                        <span class="schedule-date"><i class="fa-regular fa-calendar"></i> Deadline: ${formattedDate}</span>
                         ${reminderData ? `<span class="reminder-badge ${reminderData.class}"><i class="fa-solid ${reminderData.icon}"></i> ${reminderData.text}</span>` : ''}
                     </div>
                 `;
@@ -207,7 +290,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, 0);
             };
 
+            // Double click to edit
             taskTextSpan.addEventListener('dblclick', startEditing);
+
+            // Single click to view long text inside modal
+            // Implementing a short delay to differentiate click vs dblclick
+            let clickTimeout;
+            taskTextSpan.addEventListener('click', (e) => {
+                if (e) e.stopPropagation();
+                if (isEditing) return;
+
+                if (clickTimeout) {
+                    clearTimeout(clickTimeout);
+                    clickTimeout = null;
+                } else {
+                    clickTimeout = setTimeout(() => {
+                        openModal(task.id);
+                        clickTimeout = null;
+                    }, 250); // wait time to check if it's a double click instead
+                }
+            });
 
             // Prevent mousedown on the save button from blurring the input immediately
             editBtn.addEventListener('mousedown', (e) => {
@@ -309,6 +411,58 @@ document.addEventListener('DOMContentLoaded', () => {
         }());
     }
 
+    // Modal Functions
+    function openModal(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+
+        // Set Text
+        modalText.textContent = task.text;
+
+        // Set Status
+        if (task.completed) {
+            modalStatus.className = 'modal-status status-completed';
+            modalStatus.innerHTML = '<i class="fa-solid fa-check-circle"></i> Completed';
+        } else {
+            modalStatus.className = 'modal-status status-active';
+            modalStatus.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> Active';
+        }
+
+        // Set Meta info (Created At & Scheduled Date)
+        const createdDate = new Date(task.createdAt).toLocaleString([], {
+            year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        let metaHtml = `
+            <div><i class="fa-solid fa-calendar-plus"></i> Created: ${createdDate}</div>
+        `;
+
+        if (task.scheduledDate) {
+            const scheduledDate = new Date(task.scheduledDate).toLocaleString([], {
+                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            metaHtml += `<div><i class="fa-solid fa-clock"></i> Deadline: ${scheduledDate}</div>`;
+        }
+
+        if (task.completedAt) {
+            const completedDate = new Date(task.completedAt).toLocaleString([], {
+                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            metaHtml += `<div><i class="fa-solid fa-check-double"></i> Finished: ${completedDate}</div>`;
+        }
+
+        modalMeta.innerHTML = metaHtml;
+
+        // Display Modal
+        taskModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // Prevent background scrolling
+    }
+
+    function closeModal() {
+        taskModal.style.display = 'none';
+        document.body.style.overflow = 'auto'; // Restore background scrolling
+    }
+
     // Function to calculate and return exact reminder data object
     function getReminderData(scheduledDate, isCompleted) {
         if (!scheduledDate || isCompleted) return null;
@@ -321,16 +475,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (diffHrs > 0 && diffHrs <= 5) {
             const hoursLeft = Math.floor(diffHrs);
             const minsLeft = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+            const secsLeft = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+            let text = '';
+            if (hoursLeft > 0) {
+                text = `Ends in ${hoursLeft}h ${minsLeft}m`;
+            } else if (minsLeft > 0) {
+                text = `Ends in ${minsLeft}m ${secsLeft}s`;
+            } else {
+                text = `Ends in ${secsLeft}s!`;
+            }
+
             return {
                 class: 'reminder-urgent',
-                text: `Starts in ${hoursLeft}h ${minsLeft}m!`,
+                text: text,
                 icon: 'fa-bell fa-shake'
             };
         } else if (diffHrs <= 0) {
             return {
                 class: 'reminder-overdue',
                 text: 'Overdue!',
-                icon: 'fa-triangle-exclamation'
+                icon: 'fa-triangle-exclamation',
+                isOverdue: true
             };
         }
         return null;
@@ -346,6 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const reminderBadge = taskEl.querySelector('.reminder-badge');
             const metaContainer = taskEl.querySelector('.task-meta');
+            const checkbox = taskEl.querySelector('.checkbox');
+            const taskContent = taskEl.querySelector('.task-content');
             const reminderData = getReminderData(task.scheduledDate, task.completed);
 
             if (reminderData) {
@@ -360,6 +528,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     newBadge.innerHTML = `<i class="fa-solid ${reminderData.icon}"></i> ${reminderData.text}`;
                     metaContainer.appendChild(newBadge);
                 }
+
+                // Disable completion if overdue
+                if (reminderData.isOverdue) {
+                    taskEl.classList.add('overdue-disabled');
+                    if (taskContent) taskContent.title = "Overdue tasks cannot be completed";
+                }
             } else if (reminderBadge) {
                 // Remove badge if task somehow exits criteria
                 reminderBadge.remove();
@@ -367,6 +541,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Refresh remainders every minute smoothly
-    setInterval(updateReminders, 60000);
+    // Refresh remainders every second smoothly for live countdown
+    setInterval(updateReminders, 1000);
 });
