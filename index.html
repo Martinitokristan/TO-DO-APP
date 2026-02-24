@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks - Modern To-Do</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <h1>My Tasks</h1>
+            <p class="subtitle">Stay organized, stay creative.</p>
+
+            <div class="stats-container">
+                <div class="stat-box">
+                    <span id="total-tasks">0</span>
+                    <p>Total</p>
+                </div>
+                <div class="stat-box">
+                    <span id="completed-tasks">0</span>
+                    <p>Completed</p>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="input-section">
+                <input type="text" id="task-input" placeholder="What needs to be done?" autocomplete="off">
+                <input type="datetime-local" id="task-datetime" class="datetime-input" aria-label="Schedule Date"
+                    title="Set a Reminder">
+                <button id="add-btn" aria-label="Add task">
+                    <i class="fa-solid fa-plus"></i> <span>Add Task</span>
+                </button>
+            </div>
+
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="active">Active</button>
+                <button class="filter-btn" data-filter="completed">Completed <span class="indicator"></span></button>
+            </div>
+
+            <!-- Indicator for Tasks -->
+            <div class="task-indicator" id="task-indicator">
+                <i class="fa-solid fa-info-circle"></i> Double-click a task text to edit
+            </div>
+
+            <ul id="task-list" class="task-list">
+                <!-- Tasks will be added here dynamically -->
+            </ul>
+        </main>
+
+        <footer>
+            <p>Designed with <i class="fa-solid fa-heart"></i> for productivity</p>
+        </footer>
+    </div>
+
+    <!-- Celebration canvas for confetti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</body>
+
+</html>
